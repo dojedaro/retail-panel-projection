@@ -2,3 +2,8 @@ __pycache__/
 .pytest_cache/
 results_smoke/
 *.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db
