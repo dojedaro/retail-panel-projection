@@ -1,0 +1,19 @@
+{
+  "git_head": "39aaded4097caef7f8a7049b63f4ededf4d61284",
+  "source_dirty": false,
+  "n_reps": 200,
+  "n_boot": 100,
+  "seed": 20261221,
+  "scenarios": [
+    "baseline",
+    "trad_undercoverage",
+    "attrition",
+    "new_chain",
+    "no_cleaning",
+    "census_as_is"
+  ],
+  "python": "3.14.2",
+  "numpy": "2.5.4",
+  "pandas": "3.1.2",
+  "seconds": 280
+}

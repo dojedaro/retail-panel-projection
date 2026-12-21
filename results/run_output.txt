@@ -1,0 +1,8 @@
+run meta: {"git_head": "39aaded4097caef7f8a7049b63f4ededf4d61284", "source_dirty": false, "n_reps": 200, "n_boot": 100, "seed": 20261221, "scenarios": ["baseline", "trad_undercoverage", "attrition", "new_chain", "no_cleaning", "census_as_is"], "python": "3.14.2", "numpy": "2.5.4", "pandas": "3.1.2"}
+[    32s] baseline: total-market MAPE% naive=268.29, stratified=15.94, raking=11.76, raking_trim=9.28, calibration=12.51, calibration_flat=6.84
+[   115s] trad_undercoverage: total-market MAPE% naive=311.49, stratified=17.28, raking=11.84, raking_trim=10.42, calibration=11.25, calibration_flat=8.81
+[   181s] attrition: total-market MAPE% naive=298.73, stratified=17.13, raking=11.73, raking_trim=6.97, calibration=11.67, calibration_flat=7.78
+[   212s] new_chain: total-market MAPE% naive=269.00, stratified=14.70, raking=10.78, raking_trim=8.77, calibration=11.52, calibration_flat=6.23
+[   245s] no_cleaning: total-market MAPE% naive=270.72, stratified=18.23, raking=14.21, raking_trim=11.56, calibration=13.75, calibration_flat=7.51
+[   280s] census_as_is: total-market MAPE% naive=278.39, stratified=16.86, raking=12.86, raking_trim=9.74, calibration=13.11, calibration_flat=7.12
+done in 280 s; wrote results
