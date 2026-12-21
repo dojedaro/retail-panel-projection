@@ -3,7 +3,8 @@
 **Read this first.** Everything here is built on a *synthetic* Korean FMCG store universe generated
 by this repository. The numbers are plausible-looking, not real, and the methods are textbook
 simplifications. This is not NielsenIQ's methodology and has no affiliation with NielsenIQ. The
-figures quoted come from `results/` (one full run of the frozen setup, reported unchanged).
+figures quoted come from `results/` (one full run of the frozen setup, reported unchanged). Figures
+marked "post-review" come from `results_post_review/`, produced afterwards by `post_review_checks.py`.
 
 ## 1. What we are trying to do
 A retail panel is a small set of stores that report their sales. Clients want the *whole market*:
@@ -25,15 +26,21 @@ how many of each kind), and a weighting method that corrects for the panel not b
   records per channel in the field to estimate the remaining closed share; draw 150 truly open stores
   per channel and check how many the census lists (coverage). Counts and selling area per cell are
   scaled by (1 - closed share) / coverage per channel.
+- Two simplifications make this audit look better than a real one. The coverage sample is drawn straight
+  from the true store list; in practice it needs an area enumeration, which is costly and has errors of
+  its own. And the census errors are spread evenly within each channel, which is exactly what a
+  per-channel correction fixes.
 - Validation (possible only because truth is known): averaged over 200 audit draws the defined channel
   counts are within 0.15% of truth in the baseline, against census errors of up to 4.3%. A single audit
   draw is noisier (a few percent per channel), which is why the audit is redrawn in every replicate.
 
 ## 3. The panel and its cleaning
 About 590 stores are recruited with cooperation odds that favour large modern-trade stores
-(the recruitment odds factor for a hypermarket is 25 times that of a traditional store) and 5-25% (by channel) do not respond, giving
-~477 reporting stores (about 2.4%). Mildly, cooperation also favours stores that sell more than
-their stratum predicts (an *unobserved* tilt no weighting variable can see). Each store delivers 13
+(the recruitment odds factor for a hypermarket is 25 times that of a traditional store) and 5-25% (by channel) do not respond:
+about 495 stores deliver data and about 477 (2.4% of the universe) remain after cleaning. Cooperation
+also favours stores that sell more than their stratum predicts: one standard deviation on a hidden
+store-level sales factor multiplies the recruitment odds by about 1.28 (an *unobserved* tilt no
+weighting variable can see). Each store delivers 13
 weeks x 4 categories with injected defects. The cleaning rules and what they fixed in a typical
 baseline replicate (mean over 200):
 
@@ -62,12 +69,22 @@ All give one weight per store, used for every category.
 6. **Calibration from flat weights**: same adjustment, but starting from N/n. Included to show why the
    starting weights matter.
 
+A note on terms. Method 2 is post-stratification (cell weighting); the panel is not a stratified sample
+by design, and "stratum" here means a weighting cell. Post-stratification and raking are themselves
+calibration methods; "calibration" in this note means the linear (GREG) version, which can give negative
+weights because no bounds are applied. All six methods are built on store counts. A ratio projection on
+a turnover measure such as all-commodity volume is not included; selling area in methods 5 and 6 is only
+a stand-in for a size measure.
+
 ## 5. How we validated
 Because the true market is known, we draw 200 panels with the same biased process, run the full chain
 (audit, recruitment, raw data defects, cleaning, weighting), and compare with truth: relative error
 for total market, 4 channels, 5 regions and 20 channel x region cells, for each of 4 categories.
 Intervals are 95% bootstrap percentile intervals (100 resamples of the panel, weighting redone each
-time). Six scenarios: baseline; traditional-store cooperation cut to a third; extra panel attrition;
+time; stores are resampled with replacement across the whole panel, not within strata, with the universe
+totals held fixed and no finite-population correction). Six scenarios: baseline; traditional-store
+cooperation cut to a third (named `trad_undercoverage` in the result files, although strictly it is
+under-representation in the panel, not under-coverage of the census); extra panel attrition;
 a 600-store convenience chain that opens after the census and panel (sales 1.35x); no cleaning; and
 census counts used without the audit adjustment.
 
@@ -88,24 +105,40 @@ What this says, in plain terms:
 - **Weighting matters enormously.** Naive expansion overstates the market by about 270% because the
   panel is full of large stores. Every stratum-aware method cuts that to 9-16%.
 - **None of the methods is close to unbiased here.** All stratified, raked and calibrated totals sit
-  8-16% too high. A diagnostic outside the frozen run (200 draws, true universe, no data defects)
-  shows why: with the unobserved tilt switched off, the stratified bias is +3.7%, raking +0.2%,
-  calibration +0.6%; with it on, +16.4%, +12.7%, +13.0%. Weighting on observed store characteristics
-  cannot repair selection on something unobserved. In practice that argues for checking the panel
-  against independent sources, not for trusting the weights.
+  8-16% too high. A diagnostic outside the frozen run (post-review; 200 draws each, true universe, no
+  data defects) shows why: with the unobserved tilt switched off, the stratified bias is +3.2%, raking
+  -0.4%, calibration +0.1%; with it on, +15.9%, +12.3%, +13.1% (Monte Carlo standard error 0.2-0.4
+  points). Weighting on observed store characteristics cannot repair selection on something unobserved.
+  In practice that argues for checking the panel against independent sources, not for trusting the
+  weights. Raking does this well without the tilt partly by construction: the simulated cooperation odds
+  are multiplicative in channel, region and size, which is the model raking fits.
 - **Cells are much worse than totals.** Typical channel x region cell error is 26-28% for stratified, raking and
   calibration (32% trimmed) and 35-42% for hypermarket cells, which have only a handful of panel stores each.
 - **Intervals understate the risk at the total level** (stratified 1%, raking 33%, calibration 19% coverage
   against a 95% target) because the bootstrap captures sampling noise, not bias. Cell-level coverage
-  looks better (87-92%) only because cell intervals are very wide (about 110-150% of the value).
+  looks better (87-92%) only because cell intervals are very wide (about 110-150% of the value). The
+  widths are about right for the noise: the same intervals contain the estimator's own average 92-95% of
+  the time (post-review; with 100 resamples about 93% is what a percentile interval is expected to reach).
 - **Flat-start calibration looks best on the total (bias +1.6%, MAPE 6.8%) but is the worst for cells**
-  (MAPE 92%) and produces negative weights in every replicate (about 52 stores per panel). Its total
-  looks good partly by cancellation. Do not read it as the best method.
-- **Weights.** Design effect is about 2.6-2.9 for the stratified, raked and calibrated weights (the
-  effective sample is roughly a third of the real one) and the largest weight is about 6-8 times the
-  mean. Capping weights at 5x the mean lowers the total error (MAPE 11.8% to 9.3% for raking) but raises
+  (MAPE 92%) and produces negative weights in every replicate (about 52 stores per panel), which make
+  14% of its cell estimates negative. Its total looks good by cancellation: with the tilt switched off it
+  is 9.2% too low (post-review), which offsets the selection bias. Do not read it as the best method.
+  Calibration from stratified weights is much better behaved but is not bounded either: 26% of baseline
+  panels have at least one negative weight (0.3 stores per panel on average).
+- **Weights.** The Kish unequal-weighting factor (1 + squared coefficient of variation of the weights;
+  the `deff` column in the results) is about 2.6-2.9 for the stratified, raked and calibrated weights,
+  and the largest weight is about 6-8 times the mean. That factor is not the design effect for sales
+  totals; it would be only if weights were unrelated to sales. Here large stores are over-recruited and
+  sales are very skewed, so the variance of these totals over the 200 baseline panels is 0.12 to 0.47
+  times what a simple random sample of the same size would give (post-review). The weighted panel is
+  more precise than a simple random sample, and biased.
+- **Trimming.** Capping weights at 5x the mean lowers the total error (MAPE 11.8% to 9.3% for raking) but raises
   cell error (27.5% to 32.4%), and in the traditional-undercoverage scenario the trimmed weights no
-  longer match the universe totals (cell MAPE 60.6% against 36.6% for plain raking).
+  longer match the universe totals (cell MAPE 60.6% against 36.6% for plain raking). The lower total is
+  an offset, not less bias: with the tilt off, trimmed raking is 2.7% too low. In the
+  traditional-undercoverage scenario no panel converges and the trimmed weights add up to only 73% of the
+  universe (55% for traditional stores); under attrition 46% of panels fail to converge. Trimmed raking's
+  low total errors in those two scenarios (10.4% and 7.0%) come from that missing weight (post-review).
 
 Stress tests (total-market MAPE %, stratified / raking / calibration): baseline 15.9 / 11.8 / 12.5;
 traditional under-coverage 17.3 / 11.8 / 11.3; attrition 17.1 / 11.7 / 11.7; new chain 14.7 / 10.8 / 11.5;
@@ -119,6 +152,15 @@ compared with the selection bias already present.
 - Synthetic data and a single set of invented parameters; different parameters would change the numbers.
 - Simplified sampling (probability-proportional recruitment, independent non-response) and simple
   independent defects; real panels, universes and data issues are messier.
-- The bootstrap treats stores as independent and does not include universe-definition error.
+- The bootstrap treats stores as independent (real cooperation is often decided chain by chain),
+  resamples the whole panel instead of within strata, has no finite-population correction, does not
+  include universe-definition error and uses only 100 resamples.
+- The simulation favours two of its own steps: cooperation odds are multiplicative in channel, region
+  and size (the model raking fits) and census errors are uniform within channel (what the per-channel
+  audit corrects). Real selection and real census errors have interactions.
+- Weights expand store counts, with selling area as the only size measure. There is no turnover-based
+  ratio projection and no chain that delivers data for all its stores.
+- With 200 panels the baseline total-bias figures carry a Monte Carlo standard error of about 0.3-0.5
+  points and the coverage figures up to 0.03.
 - Not NielsenIQ's methodology; no knowledge of any proprietary approach is claimed.
 - No weekly or time-series projection, no price or promotion effects, no online channel.
